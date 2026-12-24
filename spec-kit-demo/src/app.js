@@ -30,6 +30,7 @@ $('data').remove()
 all('[data-icon]').forEach(el=>el.prepend(icon(el.dataset.icon)))
 let toastTimer
 function notify(message,ms=2800) {
+  if(isClean())return
   clearTimeout(toastTimer)
   $('toast').textContent=message
   $('toast').hidden=false
@@ -78,7 +79,7 @@ function bindFrame(el,offset){
     pic.removeAttribute('title')
   }else{
     pic.removeAttribute('aria-hidden')
-    label(pic,'查看第 '+pad(index+1)+' 张完整照片')
+    pic.setAttribute('aria-label','查看第 '+pad(index+1)+' 张完整照片')
   }
   pic.onclick=()=>{
     const distance=Array.prototype.indexOf.call($('track').children,el)-2
@@ -236,7 +237,7 @@ function attachSwipe(el,move){
   }
   el.addEventListener('pointerdown',e=>{
     if(!e.isPrimary || e.button!==0 || e.target.closest('.edge,.close') || total()<2)return
-    if(running)endFlow(true)
+    if(running&&!isClean())endFlow(true)
     start={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,xOnly:false,drag:0,base:flowMode&&!motion.matches?-phase*pitch:0}
   })
   el.addEventListener('pointermove',e=>{

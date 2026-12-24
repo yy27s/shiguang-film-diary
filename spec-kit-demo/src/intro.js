@@ -7,6 +7,42 @@ const onCover=()=>document.body.classList.contains('rolled')
 const clamp01=n=>Math.min(1,Math.max(0,n))
 const smooth=n=>{const t=clamp01(n);return t*t*(3-2*t)}
 let geometry, pull=0, grab=null, animation=0, destination=null
+// Keep the selected mode separate from the temporary clean frame of a pull.
+let cleanMode=false
+const isClean=()=>document.body.classList.contains('clean')
+function syncClean(duringPull=false){
+  const active=cleanMode||duringPull
+  document.body.classList.toggle('clean',active)
+  $('showControls').hidden=!cleanMode||duringPull
+  if(active)$('toast').hidden=true
+}
+function switchClean(enable,keyboard=false){
+  if(grab||destination!==null)return
+  cleanMode=enable
+  syncClean()
+  if(!enable&&keyboard)$('cleanScreen').focus({preventScroll:true})
+}
+$('cleanScreen').onclick=()=>switchClean(true)
+$('showControls').onclick=e=>switchClean(false,!e.detail)
+function restoreByTap(e){
+  if(!cleanMode||grab||destination!==null)return
+  e.stopPropagation()
+  e.preventDefault()
+  switchClean(false)
+}
+// attachSwipe's click guard runs first, so finishing a swipe never restores the UI.
+film.addEventListener('click',restoreByTap,true)
+viewer.addEventListener('click',e=>{
+  if(!e.target.closest('button,#reel,#film,header,footer'))restoreByTap(e)
+})
+document.addEventListener('keydown',e=>{
+  if(e.repeat||e.metaKey||e.altKey||e.ctrlKey||e.target.matches('input,textarea')||
+     document.querySelector('dialog[open]')||grab||destination!==null)return
+  if(e.key.toLowerCase()==='h'||(e.key==='Escape'&&cleanMode)){
+    e.preventDefault()
+    switchClean(!cleanMode,true)
+  }
+})
 function measureReel(){
   const w=viewer.clientWidth, h=viewer.clientHeight
   const mid=w/2, F=film.offsetHeight
@@ -20,10 +56,11 @@ function measureReel(){
   const travel=leg+(F-size)*.70
   geometry={w,h,mid,F,size,leg,travel,goal,
     offset:center-(stage.offsetTop+stage.offsetHeight/2),
+    centeredOffset:h/2-(stage.offsetTop+stage.offsetHeight/2),
     frame:film.querySelector('.frame').offsetWidth}
   can.style.width=size*240/280+'px'
   tongue.style.width=size*257/280+'px'
-  $('releaseNote').style.top=$('pullPrompt').style.top=Math.min(center+size*.74+h*(narrow?.098:.087),h*(narrow?.805:.862))+'px'
+  $('pullPrompt').style.top=Math.min(center+size*.74+h*(narrow?.098:.087),h*(narrow?.805:.862))+'px'
 }
 function placeReel(distance){
   const {mid,F,size,travel,leg,goal,offset,frame}=geometry
@@ -37,11 +74,11 @@ function placeReel(distance){
   const right=joint+pull-(height-size)*.70
   const left=joint-leg*p
   const ratio=height/F
-  carrier.style.transform='translateY('+offset*(1-blend)+'px) rotate('+(-5.5*(1-rise))+'deg)'
+  const finalY=cleanMode||grab?geometry.centeredOffset:0
+  carrier.style.transform='translateY('+(offset*(1-blend)+finalY*blend)+'px) rotate('+(-5.5*(1-rise))+'deg)'
   can.style.transform='translate('+(left-height*236/280)+'px,-50%) scale('+zoom+')'
   tongue.style.transform='translate('+(right-1)+'px,-50%) scale('+zoom+')'
   $('shaft').setAttribute('transform','translate('+(Math.sin(pull/18)*19)+' 0)')
-  $('gripMeter').setAttribute('stroke-dashoffset',String(100-100*clamp01(pull/goal)))
   const clear=1-smooth(pull/(goal*1.06))
   const hints=$('leadIn')
   hints.style.opacity=clear
@@ -74,6 +111,7 @@ function endTravel(out,keyboard){
   destination=null
   animation=0
   viewer.classList.remove('pulling','readyToOpen')
+  syncClean()
   if(out){
     document.body.classList.remove('rolled')
     viewer.classList.remove('positioned')
@@ -136,6 +174,7 @@ tongue.addEventListener('pointerdown',event=>{
     destination=null
   }
   grab={id:event.pointerId,x:event.clientX,y:event.clientY,from:pull,travelled:false}
+  syncClean(true)
   tongue.setPointerCapture(event.pointerId)
   viewer.classList.add('pulling')
   $('leadIn').inert=true
@@ -151,6 +190,7 @@ tongue.addEventListener('pointerup',event=>{
   if(!grab||event.pointerId!==grab.id)return
   pullTo(event)
   const go=!grab.travelled||pull>=geometry.goal
+  if(go&&grab.travelled)cleanMode=true
   grab=null
   viewer.classList.remove('pulling')
   settle(go)
