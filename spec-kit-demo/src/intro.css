@@ -1,0 +1,72 @@
+/* The closing cartridge and the open film share a centreline. */
+#viewer{position:relative;isolation:isolate}
+#viewer::before{content:"";flex:1.15 0 clamp(16px,2.5svh,40px)}
+header{order:-1}
+#spotlight{position:absolute;left:50%;translate:-50% -50%;pointer-events:none;z-index:-2}
+body:not(.rolled) #spotlight{display:none}
+#stage{position:relative;flex:none}
+#stage::before{content:"";position:absolute;inset:-34% 0;pointer-events:none;z-index:-1;
+  background:radial-gradient(ellipse 56% 50% at 50% 50%,#6e4827 0,#392718 39%,#1b130d 65%,transparent 100%)}
+.rolled #stage::before{opacity:var(--lit,0)}
+#mechanism{position:relative;transform-origin:center;isolation:isolate}
+#stage #film{transform-origin:50% 50%;flex-shrink:0}
+#reel,#leader,#leadIn{display:none}
+header{position:relative;z-index:5}
+#rewind .icon{width:19px;height:19px}
+.rolled #viewer{height:100svh;min-height:0;overflow:hidden}
+.rolled #film{visibility:hidden;box-shadow:none;pointer-events:none}
+.rolled #memory,.rolled footer{visibility:hidden}
+.rolled #stage{z-index:2}
+.rolled #reel,.rolled #leader{display:block;position:absolute;top:50%;left:0;user-select:none;-webkit-user-select:none;transform-origin:0 50%;line-height:0}
+#reel{z-index:3;pointer-events:none;filter:drop-shadow(0 0 4px #000c) drop-shadow(0 0 17px #000b)}
+#reel svg,#leader svg{display:block;width:100%;pointer-events:none;overflow:visible}
+#leader{z-index:2;touch-action:none;cursor:grab;outline:none;-webkit-touch-callout:none;transition:none;filter:drop-shadow(0 0 8px #0009) drop-shadow(0 0 1px #0009)}
+#leader:focus-visible #grip circle:first-child,#leader:hover #grip circle:first-child{stroke:#ffebcd;stroke-dasharray:none;fill:#dc5728;fill-opacity:.83}
+#leader:focus-visible #grip circle:first-child{stroke-width:3}
+#leader:active,#viewer.pulling #leader{cursor:grabbing}
+#viewer.pulling #grip circle:first-child{stroke:#fff6d6;stroke-opacity:.3;stroke-dasharray:none;fill:#dd5c2f;fill-opacity:.95}
+#pullMark{animation:beckon 2.3s ease-in-out infinite}
+@keyframes beckon{0%,55%,100%{transform:translateX(0)}66%,87%{transform:translateX(5px)}76%{transform:translateX(-1px)}}
+#viewer.pulling #pullMark{animation:none}
+#reel,#leader,#leadIn{visibility:hidden}
+.rolled .positioned #reel,.rolled .positioned #leader,.rolled .positioned #leadIn{visibility:visible}
+.rolled #leadIn{display:block;position:absolute;inset:0;pointer-events:none;z-index:3}
+#leadIn button{pointer-events:auto}
+#pullPrompt,#releaseNote{top:80%;color:#f3e4cd;text-shadow:0 1px 12px #000;position:absolute;left:50%;translate:-50% -50%;font-family:"STKaiti","KaiTi","Kaiti SC","STSong","Songti SC","SimSun",serif;letter-spacing:.16em;font-size:clamp(20px,2.95svh,33px);height:48px}
+#releaseNote{opacity:0;pointer-events:none;user-select:none;line-height:48px;transition:opacity .15s;color:var(--orange)}
+#viewer.pulling.readyToOpen #releaseNote{opacity:1}
+#pullPrompt svg{position:absolute;bottom:47%;left:calc(100% + .35em);width:3.1em;stroke:var(--orange);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none;overflow:visible}
+#pullPrompt:hover{color:var(--orange)}
+#introFoot{display:flex;position:absolute;bottom:clamp(17px,3.8svh,55px);left:var(--edge);right:var(--edge);align-items:center;justify-content:space-between;color:var(--muted);font-size:14px}
+.rollCode{display:flex;align-items:center;gap:16px;white-space:pre;letter-spacing:.09em}
+.rollCode i{display:block;width:56px;height:20px;background:repeating-linear-gradient(90deg,#b1a99d 0 2px,transparent 2px 4px,#b1a99d 4px 5px,transparent 5px 7px,#b1a99d 7px 10px,transparent 10px 11px,#b1a99d 11px 12px,transparent 12px 14px,#b1a99d 14px 15px,transparent 15px 18px);opacity:.78}
+#skipIntro span{display:flex}
+#skipIntro .icon{width:18px}
+#skipIntro{letter-spacing:.075em;font-weight:400}
+.rolled #viewer.pulling,#introFoot{user-select:none;-webkit-user-select:none}
+@media(max-width:980px){
+ #rewind span{display:none}
+}
+@media(max-width:760px){
+ #introFoot{font-size:12px;bottom:max(16px,env(safe-area-inset-bottom))}
+ .rollCode{gap:9px}
+ .rollCode i{height:15px;width:40px}
+ #pullPrompt,#releaseNote{font-size:clamp(18px,5.1vw,25px)}
+ #pullPrompt svg{width:2.6em;bottom:49%;left:calc(100% + .15em)}
+ #rewind{min-width:26px}
+ #reel{filter:drop-shadow(0 0 3px #000c) drop-shadow(0 0 10px #000b)}
+ #leader{filter:drop-shadow(0 0 5px #000a)}
+}
+@media(max-width:385px){
+ nav{gap:5px}
+ #rewind,#download,#sound{min-width:26px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .rolled header{padding-top:5px}
+ .rolled .brand,.rolled nav{scale:.85}
+ .rolled .brand{transform-origin:left}
+ .rolled nav{transform-origin:right}
+ .rolled #introFoot{bottom:6px;font-size:12px}
+ .rolled #pullPrompt{font-size:17px}
+ .rolled #pullPrompt svg{width:2.5em}
+}

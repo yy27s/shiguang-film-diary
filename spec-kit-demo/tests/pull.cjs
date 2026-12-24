@@ -1,0 +1,170 @@
+const {chromium}=require('playwright')
+const {pathToFileURL}=require('node:url')
+const path=require('node:path'), fs=require('node:fs')
+const assert=require('node:assert/strict')
+const out=path.resolve(__dirname,'../../../work/pull')
+const url=pathToFileURL(path.resolve(__dirname,'../../年度胶卷.html')).href
+fs.mkdirSync(out,{recursive:true})
+const errors=[]
+const point=async p=>{
+  const {x,y,width,height}=await p.locator('#grip').boundingBox()
+  return {x:x+width/2,y:y+height/2}
+}
+const open=async p=>{
+  await p.waitForSelector('body:not(.rolled)')
+  assert(await p.isVisible('#film'))
+  assert(!await p.isVisible('#reel'))
+  assert(!await p.locator('#film').evaluate(el=>el.inert))
+}
+async function closed(p){
+  await p.waitForFunction(()=>document.body.classList.contains('rolled') &&
+    !document.querySelector('#leadIn').inert && getComputedStyle(document.querySelector('#film')).visibility==='hidden')
+  assert(await p.isVisible('#leader'))
+  assert(!await p.isVisible('#prev'))
+  assert.equal(await p.locator('h1,#year,.heading').count(),0)
+  assert.equal(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(0, 0, 0)')
+  assert(await p.locator('#spotlight').evaluate(c=>{
+    const level=(x,y)=>c.getContext('2d').getImageData(x*c.width,y*c.height,1,1).data[0]
+    const ring=[level(.5,.29),level(.29,.5),level(.71,.5),level(.5,.71)]
+    const bounds=c.getBoundingClientRect()
+    return Math.abs(bounds.width-bounds.height)<1 && Math.abs(bounds.x+bounds.width/2-innerWidth/2)<1 &&
+      Math.max(...ring)-Math.min(...ring)<12 && Math.min(...ring)>45 &&
+      level(.5,.5)>130 && level(.01,.5)<5 && getComputedStyle(c).opacity==='1'
+  }))
+}
+async function boot(p,u=url){
+  p.setDefaultTimeout(6000)
+  p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
+  p.on('pageerror',e=>errors.push(e.message))
+  await p.goto(u)
+  await p.evaluate(()=>document.fonts.ready)
+  await closed(p)
+}
+async function run(){
+  const b=await chromium.launch({channel:process.env.CHANNEL||'chrome'})
+  try{
+    const p=await b.newPage({viewport:{width:1440,height:900},offline:true})
+    await boot(p)
+    await p.screenshot({path:path.join(out,'cover.jpg'),quality:94})
+    for(const [width,height] of [[1440,900],[1280,720],[820,1080],[768,1024],[390,844],[360,680],[320,568],[844,390],[667,375],[1366,768]]){
+      await p.setViewportSize({width,height})
+      await p.waitForFunction(w=>Math.abs(document.querySelector('#spotlight').getBoundingClientRect().top+
+        document.querySelector('#spotlight').offsetHeight/2-innerHeight*.466)<3 &&
+        Math.abs(document.querySelector('#reel').offsetWidth-w)<2,
+        Math.min(width*.438,height*(height<510&&width>height?.333:.357),440)*240/280)
+      const bounds=await p.evaluate(()=>['header','#reel','#leader','#pullPrompt','#skipIntro'].map(q=>document.querySelector(q).getBoundingClientRect().toJSON()))
+      assert(bounds.every(r=>r.x>=-1 && r.right<=width+1 && r.y>=0 && r.bottom<=height+1),width+'x'+height+' '+JSON.stringify(bounds))
+      assert(bounds[0].bottom<bounds[1].top && bounds[1].bottom<=bounds[3].top+8,width+'x'+height+' overlap')
+    }
+    console.log('PASS 不同窗口与横竖屏的开场布局')
+    const {x,y}=await point(p)
+    const drag=async dx=>{
+      await p.mouse.move(x,y)
+      await p.mouse.down()
+      await p.mouse.move(x+dx,y,{steps:6})
+    }
+    await drag(20)
+    assert(await p.isVisible('#film'))
+    assert(Math.abs((await point(p)).x-x-20)<4)
+    await p.mouse.up()
+    await closed(p)
+    await drag(-70)
+    await p.mouse.up()
+    await closed(p)
+    await drag(175)
+    assert(await p.locator('#viewer').evaluate(el=>el.classList.contains('readyToOpen')))
+    await p.mouse.move(x+25,y,{steps:4})
+    await p.mouse.up()
+    await closed(p)
+    await drag(240)
+    await p.keyboard.press('Escape')
+    await p.mouse.up()
+    await closed(p)
+    console.log('PASS 短拉、反向、越过后拉回与中途取消')
+    await drag(160)
+    await p.mouse.up()
+    await open(p)
+    await p.click('#next')
+    await p.waitForTimeout(500)
+    const caption=await p.innerText('#caption')
+    await p.click('#rewind')
+    await closed(p)
+    await p.keyboard.press('ArrowRight')
+    await open(p)
+    assert.equal(await p.innerText('#caption'),caption)
+    await p.click('#rewind')
+    await closed(p)
+    await p.focus('#leader')
+    await p.keyboard.press('Enter')
+    await open(p)
+    console.log('PASS 鼠标松手展开，回卷保留当前帧，方向键与回车')
+    await p.click('#rewind')
+    await closed(p)
+    await p.click('#edit')
+    await p.setInputFiles('#files',path.resolve(__dirname,'../assets/01.webp'))
+    await p.waitForSelector('#fields')
+    await p.fill('#inputText','开场测试')
+    await p.fill('#inputYear','2025')
+    await p.click('#save')
+    await p.waitForSelector('#editor',{state:'hidden'})
+    await closed(p)
+    assert.equal(await p.textContent('#shotsLeft'),'01')
+    assert.equal(await p.locator('#year').count(),0)
+    await p.click('#pullPrompt')
+    await open(p)
+    assert.equal(await p.innerText('#caption'),'开场测试')
+    assert(await p.isDisabled('#play'))
+    await p.click('#rewind')
+    await closed(p)
+    const [download]=await Promise.all([p.waitForEvent('download'),p.click('#download')])
+    const dest=path.join(out,'one.html')
+    await download.saveAs(dest)
+    const portable=await b.newPage({offline:true,reducedMotion:'reduce'})
+    await boot(portable,pathToFileURL(dest).href)
+    assert.equal(await portable.textContent('#shotsLeft'),'01')
+    assert.equal(await portable.locator('#year').count(),0)
+    await portable.click('#skipIntro')
+    await open(portable)
+    await portable.click('#overview')
+    assert.match(await portable.innerText('#galleryMeta'),/^2025/)
+    await portable.keyboard.press('Escape')
+    assert.equal(await portable.innerText('#caption'),'开场测试')
+    await portable.close()
+    console.log('PASS 开场制作、单张、动态年份和离线副本')
+    for(const reducedMotion of ['no-preference','reduce']){
+      const m=await b.newPage({viewport:{width:375,height:812},hasTouch:true,isMobile:true,offline:true,reducedMotion})
+      await boot(m)
+      const cdp=await m.context().newCDPSession(m)
+      const at=await point(m)
+      async function touch(type,delta){
+        await cdp.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints:delta===undefined?[]:[{x:at.x+delta,y:at.y}]})
+        await m.waitForTimeout(40)
+      }
+      await touch('Start',0)
+      await touch('Move',20)
+      await touch('End')
+      await closed(m)
+      await touch('Start',0)
+      await touch('Move',60)
+      await touch('Cancel')
+      await closed(m)
+      await touch('Start',0)
+      await touch('Move',25)
+      await touch('Move',65)
+      await touch('Move',80)
+      assert(await m.isVisible('#film'))
+      await touch('End')
+      await open(m)
+      assert(!await m.isVisible('#lightbox'))
+      await m.tap('#rewind')
+      await closed(m)
+      await m.tap('#leader')
+      await open(m)
+      await m.close()
+      console.log('PASS 触摸回弹、取消、拉开、轻点，动态偏好 '+reducedMotion)
+    }
+    assert.deepEqual(errors,[])
+    console.log('OK',b.version())
+  }finally{await b.close()}
+}
+run().catch(e=>{console.error(e);process.exitCode=1})
