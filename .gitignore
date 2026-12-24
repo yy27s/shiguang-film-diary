@@ -1,6 +1,7 @@
 # Only commit the sample diary, never personal exports or temporary previews.
 /*.html
 !/年度胶卷.html
+!/index.html
 /work/
 /spec-kit-demo/work/
 node_modules/

@@ -20,6 +20,9 @@ const html = read('src/index.html')
  .replace('/*APP*/',()=>app)
  .replace('__PHOTOS__',()=>notes)
  .replace('__ROLL__',()=>json)
-const target=path.join(__dirname,'../年度胶卷.html')
-fs.writeFileSync(target,html)
-console.log(target,fs.statSync(target).size)
+// Publish the same clean sample roll online and in the standalone download.
+for(const name of ['年度胶卷.html','index.html']){
+  const target=path.join(__dirname,'..',name)
+  fs.writeFileSync(target,html)
+  console.log(target,fs.statSync(target).size)
+}
