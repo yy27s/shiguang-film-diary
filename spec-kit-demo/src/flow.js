@@ -6,9 +6,7 @@ function updateTransport(){
   const text=running?'暂停滑动':flowMode?'继续滑动':'自动滑动'
   $('flow').replaceChildren(icon(running?'pause':'slide'),document.createTextNode(text))
   $('flow').title=text+' · 每格 '+$('rate').value+' 秒'
-  $('stepRate').hidden=flowMode
   $('flowRate').hidden=!flowMode
-  $('rateLine').hidden=flowMode
   $('film').classList.toggle('gliding',flowMode&&!motion.matches)
 }
 function endFlow(hold=false){
@@ -17,6 +15,7 @@ function endFlow(hold=false){
   cancelAnimationFrame(advanceId)
   lastTime=0
   running=false
+  playbackView(false)
   if(!hold){
     phase=0
     flowMode=false
@@ -54,6 +53,7 @@ function toggleFlow(){
   pitch=$('track').firstElementChild.getBoundingClientRect().width
   ended=initialCover=false
   running=flowMode=true
+  playbackView(true)
   $('memory').setAttribute('aria-live','off')
   updateTransport()
   advanceId=requestAnimationFrame(tick)
@@ -61,6 +61,7 @@ function toggleFlow(){
 $('startFlow').onclick=()=>{
   if(grab||destination!==null||total()<2)return
   autoOpen=true
+  playbackView(true)
   openRoll(false)
 }
 $('flow').onclick=toggleFlow

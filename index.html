@@ -158,6 +158,7 @@ input:focus,textarea:focus{border-color:#df723f;box-shadow:0 0 0 2px #e67d431c}
 #preview{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .inputs{min-width:0;display:flex;flex-direction:column;gap:16px}
 .inputs label{font-size:14px;display:block;min-width:0}
+.inputs small{color:var(--muted);margin-left:4px;font-size:12px}
 .inputs input,.inputs textarea{margin-top:8px}
 .inputs textarea{resize:vertical;max-height:140px}
 .pair{display:grid;grid-template-columns:1.15fr 1fr;gap:10px}
@@ -227,14 +228,15 @@ input:focus,textarea:focus{border-color:#df723f;box-shadow:0 0 0 2px #e67d431c}
   #grid small{font-size:11px}
   .workarea{padding:0 16px 4px}
   #fields{display:flex;flex-direction:column;gap:14px}
-  .editPic{height:23svh;min-height:140px}
+  .editPic{height:clamp(120px,20svh,245px);min-height:120px}
   #inputYear{font-size:16px;padding:4px 7px}
   .edittop{margin-bottom:12px}
   .inputs{gap:10px}
   .inputs textarea{height:74px}
   .inputs input,.inputs textarea{font-size:16px;padding:7px 8px;margin-top:6px}
   .inputs label{font-size:13px}
-  #inputDate{font-size:14px}
+  #inputDate,#inputTime{font-size:14px}
+  .pair input{min-height:40px}
   .rearrange{gap:16px;font-size:13px}
   #thumbs{margin-top:4px;gap:3px}
   #thumbs button{flex-basis:70px}
@@ -513,16 +515,69 @@ img[data-ready=false]:not(#proof){opacity:0}
 #cleanScreen{gap:7px}
 #showControls{position:absolute;top:22px;right:var(--edge);z-index:6}
 #showControls:not(:focus-visible){clip-path:inset(50%);pointer-events:none}
-/* Preserve cover measurements for the duration of a pull. */
-body.clean :is(header,#leadIn,#memory,footer,#film .edge,.dateback,#toast){
+/* Keep the measured cover geometry while the film is being pulled. */
+body:is(.minimal,.clean) :is(header,#leadIn,#film .edge,.dateback,#toast),
+body.clean :is(#memory,footer){
   visibility:hidden!important;
   pointer-events:none
 }
-.clean #reel{pointer-events:none}
-.clean #grip{opacity:0}
+:is(.minimal,.clean) #reel{pointer-events:none}
+:is(.minimal,.clean) #grip{opacity:0}
+.minimal :is(#overview,.summary .divide,#full,.extras .divide:not(#rateLine)){display:none}
+.minimal #viewer{height:100svh}
+/* Give long notes the unused space above the film before scrolling text. */
+.minimal header,.minimal #viewer::before{flex-shrink:100;min-height:0}
+.minimal #memory{flex-shrink:1;min-height:0}
+.minimal #caption{overflow-y:auto;scrollbar-width:thin}
+.metadata{flex:none;max-width:100%}
+.minimal:not(.rolled) #film .picture,.clean:not(.rolled) #film .picture{cursor:pointer}
+.minimal #stepRate span{display:inline;white-space:nowrap}
+.metadata time{white-space:nowrap}
 .clean:not(.rolled) #viewer{height:100svh;min-height:0;justify-content:center}
 .clean:not(.rolled) #viewer::before,.clean:not(.rolled) :is(header,#memory,footer){display:none}
-.clean:not(.rolled) #film .picture{cursor:pointer}
+@media(min-width:761px) and (max-width:1020px){
+  .minimal footer{grid-template-columns:1fr auto 1fr;gap:8px}
+  .minimal .extras{gap:8px}
+  .minimal #stepRate span{font-size:12px}
+  .minimal #flowRate:not([hidden])~#stepRate span{display:none}
+}
+@media(max-width:760px){
+  footer{grid-template-columns:auto 1fr}
+  .minimal .extras{gap:12px}
+  .minimal #stepRate{gap:6px}
+  .minimal #rateLine{display:block;height:13px}
+  .metadata{gap:6px 12px}
+  .extras:has(#flowRate:not([hidden])){gap:6px}
+}
+@media(max-width:395px){
+  .extras:has(#flowRate:not([hidden])) #flow .icon,
+  .minimal #flowRate:not([hidden])~#stepRate span{display:none}
+}
+@media(max-width:355px){
+  footer:has(#flowRate:not([hidden])) #overview{font-size:0;gap:0}
+  .minimal .extras{gap:7px}
+  .minimal #memory{padding:10px 14px 6px}
+  .minimal #caption{max-width:100%;font-size:15px;line-height:1.35;letter-spacing:.02em}
+  .metadata,.metadata time{font-size:12px}
+}
+@media(max-height:510px) and (orientation:landscape){
+  :root{--rim:26px;--high:min(41svh,max(94px,100svh - 235px))}
+  header{padding-top:4px}
+  #viewer::before{flex-basis:6px}
+  #memory{padding:6px 16px;gap:4px;min-height:52px}
+  #caption{font-size:17px}
+  .metadata,.metadata time{font-size:12px}
+  footer,.minimal footer{grid-template-columns:1fr auto 1fr;grid-template-rows:auto;gap:8px;padding:4px 0 8px}
+  .summary,.transport,.extras{grid-area:auto}
+  .transport{gap:8px}
+  .round{width:44px}
+  .minimal #stepRate span{display:none}
+}
+@media(max-height:510px) and (orientation:landscape) and (max-width:620px){
+  #overview{font-size:0;gap:0}
+  .extras,.minimal .extras{gap:5px}
+  #flow .icon{display:none}
+}
 @media(max-width:980px){
   #cleanScreen .icon{display:none}
   #cleanScreen{min-width:32px}
@@ -794,7 +849,7 @@ body.clean :is(header,#leadIn,#memory,footer,#film .edge,.dateback,#toast){
   </div>
   <section id="memory" aria-live="polite" aria-atomic="true" inert>
     <p id="caption"></p>
-    <div class="metadata"><time id="date"></time><i id="between"></i><span id="location" data-icon="pin"><span id="place"></span></span></div>
+    <div class="metadata" id="metadata"><time id="date"></time><i id="between"></i><span id="location" data-icon="pin"><span id="place"></span></span></div>
   </section>
   <footer inert>
     <div class="summary">
@@ -857,8 +912,12 @@ body.clean :is(header,#leadIn,#memory,footer,#film .edge,.dateback,#toast){
     <div id="fields" hidden>
       <div class="editPic"><img id="preview" alt="当前底片预览"></div>
       <div class="inputs">
-        <label>写下一句回忆<textarea id="inputText" placeholder="那天，有什么想留给以后的自己？" maxlength="60" rows="3"></textarea></label>
-        <div class="pair"><label>日期<input type="date" id="inputDate"></label><label>地点<input type="text" id="inputPlace" placeholder="可选" maxlength="24"></label></div>
+        <label>照片文案 <small>选填</small><textarea id="inputText" placeholder="那天，有什么想留给以后的自己？" maxlength="60" rows="2"></textarea></label>
+        <div class="pair">
+          <label>日期 <small>选填</small><input type="date" id="inputDate"></label>
+          <label>时间 <small>选填</small><input type="time" id="inputTime"></label>
+        </div>
+        <label>地点 <small>选填</small><input type="text" id="inputPlace" placeholder="记下这张照片拍摄的地方" maxlength="24"></label>
         <div class="rearrange">
           <button id="earlier" class="bare" data-icon="right">前移</button><button id="later" class="bare" data-icon="right">后移</button>
           <button id="remove" class="bare" data-icon="trash">移除</button>
@@ -881,13 +940,14 @@ body.clean :is(header,#leadIn,#memory,footer,#film .edge,.dateback,#toast){
   <div class="modalhead"><h2>拾光胶卷</h2><button class="close" aria-label="关闭说明" data-icon="x"></button></div>
   <article>
     <p>按住片头向右拉，或点一下片头展开。点右上角的回卷图标可以收起胶卷。</p>
-    <p>拉动片头会自动清屏。也可以点「清屏」或按 H 隐藏操作栏和配字。左右滑动仍可翻片，轻点画面、按 H 或 Esc 恢复。</p>
+    <p>手动拉开时，胶卷下方保留照片信息、张数和放映控件。轻点画面或按 Esc 显示全部工具。</p>
+    <p>自动放映和滑动时只显示胶片。轻点画面或按 Esc 可以调出控件，播放会继续。也可按空格暂停，或用 H 切换清屏。</p>
     <p>点胶卷筒或「换胶卷」试用不同型号。按住预览上的对比键查看原片，装入后对整卷生效。选「拾光 400」恢复原片。</p>
     <p>左右滑动或按方向键翻动胶片，点照片看全图。「自动滑动」默认中速，每 6 秒移动一格，循环播放。橙色按钮或空格控制逐张放映，右上角声波可以开关音乐。</p>
     <details><summary>胶卷资料与模拟说明</summary><p>含经典旧款、分装卷和即时相纸，统一用胶卷筒展示。在列不代表仍有库存。根据风格或同类胶卷近似处理，效果与曝光、冲洗和扫描有关，不等同于实拍。来源包括品牌目录、Analogue Wonderland、Film Photography Project、Filmtypes 及 Wikipedia 编者的胶片与已停产胶片列表（已整理、分类、合并别名，目录数据遵循 CC BY-SA 4.0）。</p><pre>https://en.wikipedia.org/wiki/List_of_photographic_films
 https://en.wikipedia.org/wiki/List_of_discontinued_photographic_films
 https://creativecommons.org/licenses/by-sa/4.0/</pre></details>
-    <p id="guide">制作胶卷时，浏览器会在本机保存一卷照片的缩小副本。请保留原图。移动网页、更换浏览器或清理数据后，可能无法找回编辑记录。可导出独立放映文件留存。</p>
+    <p id="guide">制作胶卷时，点缩略图为每张照片选填文案、日期、时间和地点，也可以全部留空。浏览器会在本机保存一卷照片的缩小副本。请保留原图。移动网页、更换浏览器或清理数据后，可能无法找回编辑记录。可导出独立放映文件留存。</p>
     <p id="clearLine" hidden><button id="forget" class="bare" data-icon="trash">清除本机胶卷，回到示例</button></p>
     <p id="demoNote">初次打开显示示例胶卷。日期、地点和配文为创作内容。示例照片来自 Unsplash。</p>
     <details id="credits"><summary>示例摄影作品</summary><pre>1  @onlyboa · https://unsplash.com/photos/snow-covered-ground--JBnjx4ISNQ
@@ -1046,13 +1106,21 @@ function showFrame(direction=0,drag=0) {
   describeFrame()
   if(direction && !motion.matches) $('memory').animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:380})
 }
+function frameTime(frame,short=false){
+  const date=frame.date?.slice(short?5:0).replace(/-/g,'.')
+  return [date,frame.time].filter(Boolean).join(' ')
+}
 function describeFrame(){
   const frame=current()
+  const when=frameTime(frame)
   $('caption').textContent=frame.text
+  $('caption').scrollTop=0
   $('caption').hidden=!frame.text
-  $('date').textContent=frame.date.replace(/-/g,'.')
-  $('date').hidden=!frame.date
-  $('between').hidden=!(frame.date && frame.place)
+  $('metadata').hidden=!(when||frame.place)
+  $('date').textContent=when
+  $('date').dateTime=[frame.date,frame.time].filter(Boolean).join('T')
+  $('date').hidden=!when
+  $('between').hidden=!(when && frame.place)
   $('location').hidden=!frame.place
   $('place').textContent=frame.place
   $('count').replaceChildren(make('strong','',pad(index+1)),make('i','','/'),document.createTextNode(pad(total())))
@@ -1083,6 +1151,7 @@ function renderRoll(){
 function stop(completed=false) {
   endFlow()
   playing=false
+  playbackView(false)
   clearTimeout(autoTimer)
   $('play').replaceChildren(icon('play'))
   $('play').title=completed?'重新放映':'自动放映　空格'
@@ -1108,6 +1177,7 @@ function play(){
   initialCover=false
   ended=false
   playing=true
+  playbackView(true)
   $('memory').setAttribute('aria-live','off')
   $('play').replaceChildren(icon('pause'))
   $('play').title='暂停放映　空格'
@@ -1182,7 +1252,8 @@ $('about').onclick=()=>modal('info')
 function showLarge(){
   const frame=current()
   paintPhoto($('large'),frame,chosen,false,true)
-  $('largeText').textContent=frame.text||frame.place||frame.date||pad(index+1)+' / '+pad(total())
+  const info=[frameTime(frame),frame.place].filter(Boolean).join(' · ')
+  $('largeText').textContent=[frame.text,info].filter(Boolean).join('\n')||pad(index+1)+' / '+pad(total())
 }
 function openPhoto(){modal('lightbox');showLarge()}
 $('lightbox').onclose=()=>clearPending($('large'))
@@ -1195,7 +1266,8 @@ $('overview').onclick=()=>{
     paintPhoto(img,f,chosen,true)
     img.alt=f.text||'底片 '+pad(i+1)
     img.loading='lazy'
-    btn.append(img,make('small','',pad(i+1)+(f.date?'   /   '+f.date.slice(5).replace('-','.'):'')+(f.place?'  '+f.place:'')))
+    const when=frameTime(f,true)
+    btn.append(img,make('small','',pad(i+1)+(when?'   /   '+when:'')+(f.place?'  '+f.place:'')))
     btn.onclick=()=>{index=i;initialCover=false;ended=false;showFrame();$('gallery').close()}
     return btn
   }))
@@ -1230,7 +1302,8 @@ document.addEventListener('keydown',e=>{
     e.preventDefault()
     step(e.key==='ArrowLeft'?-1:1)
   } else if (e.code==='Space'&&!$('lightbox').open&&!e.repeat) {
-    if(e.target.matches('button:focus-visible')&&e.target!==$('play'))return
+    if(e.target.matches('button:focus-visible')&&e.target!==$('play')&&
+       !(e.target.matches('.picture')&&(playing||running)))return
     e.preventDefault()
     if(e.target===$('flow')||(flowMode&&e.target!==$('play')))toggleFlow()
     else play()
@@ -1827,9 +1900,7 @@ function updateTransport(){
   const text=running?'暂停滑动':flowMode?'继续滑动':'自动滑动'
   $('flow').replaceChildren(icon(running?'pause':'slide'),document.createTextNode(text))
   $('flow').title=text+' · 每格 '+$('rate').value+' 秒'
-  $('stepRate').hidden=flowMode
   $('flowRate').hidden=!flowMode
-  $('rateLine').hidden=flowMode
   $('film').classList.toggle('gliding',flowMode&&!motion.matches)
 }
 function endFlow(hold=false){
@@ -1838,6 +1909,7 @@ function endFlow(hold=false){
   cancelAnimationFrame(advanceId)
   lastTime=0
   running=false
+  playbackView(false)
   if(!hold){
     phase=0
     flowMode=false
@@ -1875,6 +1947,7 @@ function toggleFlow(){
   pitch=$('track').firstElementChild.getBoundingClientRect().width
   ended=initialCover=false
   running=flowMode=true
+  playbackView(true)
   $('memory').setAttribute('aria-live','off')
   updateTransport()
   advanceId=requestAnimationFrame(tick)
@@ -1882,6 +1955,7 @@ function toggleFlow(){
 $('startFlow').onclick=()=>{
   if(grab||destination!==null||total()<2)return
   autoOpen=true
+  playbackView(true)
   openRoll(false)
 }
 $('flow').onclick=toggleFlow
@@ -1949,25 +2023,33 @@ const onCover=()=>document.body.classList.contains('rolled')
 const clamp01=n=>Math.min(1,Math.max(0,n))
 const smooth=n=>{const t=clamp01(n);return t*t*(3-2*t)}
 let geometry, pull=0, grab=null, animation=0, destination=null
-// Keep the selected mode separate from the temporary clean frame of a pull.
-let cleanMode=false
+// The pull layout survives playback. Only automatic hiding ends on pause.
+let minimal=false, cleanMode=''
 const isClean=()=>document.body.classList.contains('clean')
-function syncClean(duringPull=false){
-  const active=cleanMode||duringPull
-  document.body.classList.toggle('clean',active)
-  $('showControls').hidden=!cleanMode||duringPull
-  if(active)$('toast').hidden=true
+function syncClean(){
+  document.body.classList.toggle('minimal',minimal)
+  document.body.classList.toggle('clean',!!cleanMode)
+  $('showControls').hidden=!!grab||destination!==null||(!cleanMode&&!minimal)
+  $('showControls').textContent=cleanMode?'退出清屏':'显示全部工具'
+  if(cleanMode||minimal)$('toast').hidden=true
+}
+function playbackView(active){
+  if(cleanMode==='manual')return
+  cleanMode=active?'auto':''
+  syncClean()
 }
 function switchClean(enable,keyboard=false){
   if(grab||destination!==null)return
-  cleanMode=enable
+  if(enable)cleanMode=playing||running?'auto':'manual'
+  else if(cleanMode)cleanMode=''
+  else minimal=false
   syncClean()
-  if(!enable&&keyboard)$('cleanScreen').focus({preventScroll:true})
+  if(!enable&&keyboard)$(flowMode?'flow':playing||minimal?'play':'cleanScreen').focus({preventScroll:true})
 }
 $('cleanScreen').onclick=()=>switchClean(true)
 $('showControls').onclick=e=>switchClean(false,!e.detail)
 function restoreByTap(e){
-  if(!cleanMode||grab||destination!==null)return
+  if((!cleanMode&&!minimal)||grab||destination!==null)return
   e.stopPropagation()
   e.preventDefault()
   switchClean(false)
@@ -1976,13 +2058,13 @@ function restoreByTap(e){
 film.addEventListener('click',restoreByTap,true)
 viewer.addEventListener('click',e=>{
   if(!e.target.closest('button,#reel,#film,header,footer'))restoreByTap(e)
-})
+},true) // Check before the playback buttons swap their SVG icons.
 document.addEventListener('keydown',e=>{
-  if(e.repeat||e.metaKey||e.altKey||e.ctrlKey||e.target.matches('input,textarea')||
+  if(e.repeat||e.metaKey||e.altKey||e.ctrlKey||e.target.matches('input,textarea,select')||
      document.querySelector('dialog[open]')||grab||destination!==null)return
-  if(e.key.toLowerCase()==='h'||(e.key==='Escape'&&cleanMode)){
+  if(e.key.toLowerCase()==='h'||(e.key==='Escape'&&(cleanMode||minimal))){
     e.preventDefault()
-    switchClean(!cleanMode,true)
+    switchClean(e.key!=='Escape'&&!cleanMode,true)
   }
 })
 function measureReel(){
@@ -2016,7 +2098,7 @@ function placeReel(distance){
   const right=joint+pull-(height-size)*.70
   const left=joint-leg*p
   const ratio=height/F
-  const finalY=cleanMode||grab?geometry.centeredOffset:0
+  const finalY=cleanMode?geometry.centeredOffset:0
   carrier.style.transform='translateY('+(offset*(1-blend)+finalY*blend)+'px) rotate('+(-5.5*(1-rise))+'deg)'
   can.style.transform='translate('+(left-height*236/280)+'px,-50%) scale('+zoom+')'
   tongue.style.transform='translate('+(right-1)+'px,-50%) scale('+zoom+')'
@@ -2035,7 +2117,7 @@ function placeReel(distance){
     film.style.transform='translateX('+shift+'px) scale('+ratio+')'
     film.style.clipPath='inset(0 '+clipR+'px 0 '+clipL+'px)'
   }else film.style.visibility=''
-  const captions=smooth((p-.57)/.43)
+  const captions=minimal?smooth((pull/goal-.15)/.85):smooth((p-.57)/.43)
   for(const block of [$('memory'),foot]){
     block.style.opacity=captions
     block.style.visibility=captions?'visible':''
@@ -2053,6 +2135,7 @@ function endTravel(out,keyboard){
   destination=null
   animation=0
   viewer.classList.remove('pulling','readyToOpen')
+  if(!out)minimal=false
   syncClean()
   if(out){
     document.body.classList.remove('rolled')
@@ -2062,8 +2145,12 @@ function endTravel(out,keyboard){
     $('rewind').hidden=false
     $('leadIn').inert=true
     if(keyboard)film.querySelector('.frame:not(.side) button').focus({preventScroll:true})
-    if(autoOpen&&!document.hidden&&!document.querySelector('dialog[open]'))toggleFlow()
+    if(autoOpen){
+      if(!document.hidden&&!document.querySelector('dialog[open]'))toggleFlow()
+      else stop()
+    }
   }else{
+    measureReel()
     placeReel(0)
     if(keyboard)tongue.focus({preventScroll:true})
   }
@@ -2116,7 +2203,9 @@ tongue.addEventListener('pointerdown',event=>{
     destination=null
   }
   grab={id:event.pointerId,x:event.clientX,y:event.clientY,from:pull,travelled:false}
-  syncClean(true)
+  minimal=true
+  syncClean()
+  refreshIntro()
   tongue.setPointerCapture(event.pointerId)
   viewer.classList.add('pulling')
   $('leadIn').inert=true
@@ -2132,7 +2221,11 @@ tongue.addEventListener('pointerup',event=>{
   if(!grab||event.pointerId!==grab.id)return
   pullTo(event)
   const go=!grab.travelled||pull>=geometry.goal
-  if(go&&grab.travelled)cleanMode=true
+  if(!grab.travelled){
+    minimal=false
+    syncClean()
+    refreshIntro()
+  }
   grab=null
   viewer.classList.remove('pulling')
   settle(go)
@@ -2194,6 +2287,7 @@ function drawEditor(){
   $('inputText').value=f.text
   $('inputPlace').value=f.place
   $('inputDate').value=f.date
+  $('inputTime').value=f.time||''
 }
 const yearBox=$('inputYear'), dayBox=$('inputDate')
 function setLimits(year) {
@@ -2223,10 +2317,15 @@ function checkInputs(){
     dayBox.reportValidity()
     return false
   }
+  if(draft[selected] && !$('inputTime').validity.valid){
+    error('请填写有效的时间，或把时间清空。')
+    $('inputTime').reportValidity()
+    return false
+  }
   return true
 }
 yearBox.onchange=syncYear
-for(const [key,field] of [['inputText','text'],['inputPlace','place'],['inputDate','date']]){
+for(const [key,field] of [['inputText','text'],['inputPlace','place'],['inputDate','date'],['inputTime','time']]){
   $(key).oninput=()=>{if(draft[selected])draft[selected][field]=$(key).value; error('')}
 }
 $('edit').onclick=()=>{
@@ -2294,7 +2393,7 @@ async function fromFile(file){
     const src=surface.toDataURL('image/jpeg',.9)
     surface.width=0
     if(!src.startsWith('data:image/'))throw Error('decode')
-    return {src,text:'',place:'',date:''}
+    return {src,text:'',place:'',date:'',time:''}
   } finally {
     URL.revokeObjectURL(url)
     img.removeAttribute('src')

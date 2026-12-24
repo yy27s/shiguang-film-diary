@@ -138,13 +138,21 @@ function showFrame(direction=0,drag=0) {
   describeFrame()
   if(direction && !motion.matches) $('memory').animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:380})
 }
+function frameTime(frame,short=false){
+  const date=frame.date?.slice(short?5:0).replace(/-/g,'.')
+  return [date,frame.time].filter(Boolean).join(' ')
+}
 function describeFrame(){
   const frame=current()
+  const when=frameTime(frame)
   $('caption').textContent=frame.text
+  $('caption').scrollTop=0
   $('caption').hidden=!frame.text
-  $('date').textContent=frame.date.replace(/-/g,'.')
-  $('date').hidden=!frame.date
-  $('between').hidden=!(frame.date && frame.place)
+  $('metadata').hidden=!(when||frame.place)
+  $('date').textContent=when
+  $('date').dateTime=[frame.date,frame.time].filter(Boolean).join('T')
+  $('date').hidden=!when
+  $('between').hidden=!(when && frame.place)
   $('location').hidden=!frame.place
   $('place').textContent=frame.place
   $('count').replaceChildren(make('strong','',pad(index+1)),make('i','','/'),document.createTextNode(pad(total())))
@@ -175,6 +183,7 @@ function renderRoll(){
 function stop(completed=false) {
   endFlow()
   playing=false
+  playbackView(false)
   clearTimeout(autoTimer)
   $('play').replaceChildren(icon('play'))
   $('play').title=completed?'重新放映':'自动放映　空格'
@@ -200,6 +209,7 @@ function play(){
   initialCover=false
   ended=false
   playing=true
+  playbackView(true)
   $('memory').setAttribute('aria-live','off')
   $('play').replaceChildren(icon('pause'))
   $('play').title='暂停放映　空格'
@@ -274,7 +284,8 @@ $('about').onclick=()=>modal('info')
 function showLarge(){
   const frame=current()
   paintPhoto($('large'),frame,chosen,false,true)
-  $('largeText').textContent=frame.text||frame.place||frame.date||pad(index+1)+' / '+pad(total())
+  const info=[frameTime(frame),frame.place].filter(Boolean).join(' · ')
+  $('largeText').textContent=[frame.text,info].filter(Boolean).join('\n')||pad(index+1)+' / '+pad(total())
 }
 function openPhoto(){modal('lightbox');showLarge()}
 $('lightbox').onclose=()=>clearPending($('large'))
@@ -287,7 +298,8 @@ $('overview').onclick=()=>{
     paintPhoto(img,f,chosen,true)
     img.alt=f.text||'底片 '+pad(i+1)
     img.loading='lazy'
-    btn.append(img,make('small','',pad(i+1)+(f.date?'   /   '+f.date.slice(5).replace('-','.'):'')+(f.place?'  '+f.place:'')))
+    const when=frameTime(f,true)
+    btn.append(img,make('small','',pad(i+1)+(when?'   /   '+when:'')+(f.place?'  '+f.place:'')))
     btn.onclick=()=>{index=i;initialCover=false;ended=false;showFrame();$('gallery').close()}
     return btn
   }))
@@ -322,7 +334,8 @@ document.addEventListener('keydown',e=>{
     e.preventDefault()
     step(e.key==='ArrowLeft'?-1:1)
   } else if (e.code==='Space'&&!$('lightbox').open&&!e.repeat) {
-    if(e.target.matches('button:focus-visible')&&e.target!==$('play'))return
+    if(e.target.matches('button:focus-visible')&&e.target!==$('play')&&
+       !(e.target.matches('.picture')&&(playing||running)))return
     e.preventDefault()
     if(e.target===$('flow')||(flowMode&&e.target!==$('play')))toggleFlow()
     else play()

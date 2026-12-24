@@ -82,7 +82,7 @@
   </div>
   <section id="memory" aria-live="polite" aria-atomic="true" inert>
     <p id="caption"></p>
-    <div class="metadata"><time id="date"></time><i id="between"></i><span id="location" data-icon="pin"><span id="place"></span></span></div>
+    <div class="metadata" id="metadata"><time id="date"></time><i id="between"></i><span id="location" data-icon="pin"><span id="place"></span></span></div>
   </section>
   <footer inert>
     <div class="summary">
@@ -145,8 +145,12 @@
     <div id="fields" hidden>
       <div class="editPic"><img id="preview" alt="当前底片预览"></div>
       <div class="inputs">
-        <label>写下一句回忆<textarea id="inputText" placeholder="那天，有什么想留给以后的自己？" maxlength="60" rows="3"></textarea></label>
-        <div class="pair"><label>日期<input type="date" id="inputDate"></label><label>地点<input type="text" id="inputPlace" placeholder="可选" maxlength="24"></label></div>
+        <label>照片文案 <small>选填</small><textarea id="inputText" placeholder="那天，有什么想留给以后的自己？" maxlength="60" rows="2"></textarea></label>
+        <div class="pair">
+          <label>日期 <small>选填</small><input type="date" id="inputDate"></label>
+          <label>时间 <small>选填</small><input type="time" id="inputTime"></label>
+        </div>
+        <label>地点 <small>选填</small><input type="text" id="inputPlace" placeholder="记下这张照片拍摄的地方" maxlength="24"></label>
         <div class="rearrange">
           <button id="earlier" class="bare" data-icon="right">前移</button><button id="later" class="bare" data-icon="right">后移</button>
           <button id="remove" class="bare" data-icon="trash">移除</button>
@@ -169,13 +173,14 @@
   <div class="modalhead"><h2>拾光胶卷</h2><button class="close" aria-label="关闭说明" data-icon="x"></button></div>
   <article>
     <p>按住片头向右拉，或点一下片头展开。点右上角的回卷图标可以收起胶卷。</p>
-    <p>拉动片头会自动清屏。也可以点「清屏」或按 H 隐藏操作栏和配字。左右滑动仍可翻片，轻点画面、按 H 或 Esc 恢复。</p>
+    <p>手动拉开时，胶卷下方保留照片信息、张数和放映控件。轻点画面或按 Esc 显示全部工具。</p>
+    <p>自动放映和滑动时只显示胶片。轻点画面或按 Esc 可以调出控件，播放会继续。也可按空格暂停，或用 H 切换清屏。</p>
     <p>点胶卷筒或「换胶卷」试用不同型号。按住预览上的对比键查看原片，装入后对整卷生效。选「拾光 400」恢复原片。</p>
     <p>左右滑动或按方向键翻动胶片，点照片看全图。「自动滑动」默认中速，每 6 秒移动一格，循环播放。橙色按钮或空格控制逐张放映，右上角声波可以开关音乐。</p>
     <details><summary>胶卷资料与模拟说明</summary><p>含经典旧款、分装卷和即时相纸，统一用胶卷筒展示。在列不代表仍有库存。根据风格或同类胶卷近似处理，效果与曝光、冲洗和扫描有关，不等同于实拍。来源包括品牌目录、Analogue Wonderland、Film Photography Project、Filmtypes 及 Wikipedia 编者的胶片与已停产胶片列表（已整理、分类、合并别名，目录数据遵循 CC BY-SA 4.0）。</p><pre>https://en.wikipedia.org/wiki/List_of_photographic_films
 https://en.wikipedia.org/wiki/List_of_discontinued_photographic_films
 https://creativecommons.org/licenses/by-sa/4.0/</pre></details>
-    <p id="guide">制作胶卷时，浏览器会在本机保存一卷照片的缩小副本。请保留原图。移动网页、更换浏览器或清理数据后，可能无法找回编辑记录。可导出独立放映文件留存。</p>
+    <p id="guide">制作胶卷时，点缩略图为每张照片选填文案、日期、时间和地点，也可以全部留空。浏览器会在本机保存一卷照片的缩小副本。请保留原图。移动网页、更换浏览器或清理数据后，可能无法找回编辑记录。可导出独立放映文件留存。</p>
     <p id="clearLine" hidden><button id="forget" class="bare" data-icon="trash">清除本机胶卷，回到示例</button></p>
     <p id="demoNote">初次打开显示示例胶卷。日期、地点和配文为创作内容。示例照片来自 Unsplash。</p>
     <details id="credits"><summary>示例摄影作品</summary><pre>__PHOTOS__</pre></details>

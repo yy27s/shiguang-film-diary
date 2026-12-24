@@ -39,6 +39,7 @@ function drawEditor(){
   $('inputText').value=f.text
   $('inputPlace').value=f.place
   $('inputDate').value=f.date
+  $('inputTime').value=f.time||''
 }
 const yearBox=$('inputYear'), dayBox=$('inputDate')
 function setLimits(year) {
@@ -68,10 +69,15 @@ function checkInputs(){
     dayBox.reportValidity()
     return false
   }
+  if(draft[selected] && !$('inputTime').validity.valid){
+    error('请填写有效的时间，或把时间清空。')
+    $('inputTime').reportValidity()
+    return false
+  }
   return true
 }
 yearBox.onchange=syncYear
-for(const [key,field] of [['inputText','text'],['inputPlace','place'],['inputDate','date']]){
+for(const [key,field] of [['inputText','text'],['inputPlace','place'],['inputDate','date'],['inputTime','time']]){
   $(key).oninput=()=>{if(draft[selected])draft[selected][field]=$(key).value; error('')}
 }
 $('edit').onclick=()=>{
@@ -139,7 +145,7 @@ async function fromFile(file){
     const src=surface.toDataURL('image/jpeg',.9)
     surface.width=0
     if(!src.startsWith('data:image/'))throw Error('decode')
-    return {src,text:'',place:'',date:''}
+    return {src,text:'',place:'',date:'',time:''}
   } finally {
     URL.revokeObjectURL(url)
     img.removeAttribute('src')

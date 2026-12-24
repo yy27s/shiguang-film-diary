@@ -7,25 +7,33 @@ const onCover=()=>document.body.classList.contains('rolled')
 const clamp01=n=>Math.min(1,Math.max(0,n))
 const smooth=n=>{const t=clamp01(n);return t*t*(3-2*t)}
 let geometry, pull=0, grab=null, animation=0, destination=null
-// Keep the selected mode separate from the temporary clean frame of a pull.
-let cleanMode=false
+// The pull layout survives playback. Only automatic hiding ends on pause.
+let minimal=false, cleanMode=''
 const isClean=()=>document.body.classList.contains('clean')
-function syncClean(duringPull=false){
-  const active=cleanMode||duringPull
-  document.body.classList.toggle('clean',active)
-  $('showControls').hidden=!cleanMode||duringPull
-  if(active)$('toast').hidden=true
+function syncClean(){
+  document.body.classList.toggle('minimal',minimal)
+  document.body.classList.toggle('clean',!!cleanMode)
+  $('showControls').hidden=!!grab||destination!==null||(!cleanMode&&!minimal)
+  $('showControls').textContent=cleanMode?'退出清屏':'显示全部工具'
+  if(cleanMode||minimal)$('toast').hidden=true
+}
+function playbackView(active){
+  if(cleanMode==='manual')return
+  cleanMode=active?'auto':''
+  syncClean()
 }
 function switchClean(enable,keyboard=false){
   if(grab||destination!==null)return
-  cleanMode=enable
+  if(enable)cleanMode=playing||running?'auto':'manual'
+  else if(cleanMode)cleanMode=''
+  else minimal=false
   syncClean()
-  if(!enable&&keyboard)$('cleanScreen').focus({preventScroll:true})
+  if(!enable&&keyboard)$(flowMode?'flow':playing||minimal?'play':'cleanScreen').focus({preventScroll:true})
 }
 $('cleanScreen').onclick=()=>switchClean(true)
 $('showControls').onclick=e=>switchClean(false,!e.detail)
 function restoreByTap(e){
-  if(!cleanMode||grab||destination!==null)return
+  if((!cleanMode&&!minimal)||grab||destination!==null)return
   e.stopPropagation()
   e.preventDefault()
   switchClean(false)
@@ -34,13 +42,13 @@ function restoreByTap(e){
 film.addEventListener('click',restoreByTap,true)
 viewer.addEventListener('click',e=>{
   if(!e.target.closest('button,#reel,#film,header,footer'))restoreByTap(e)
-})
+},true) // Check before the playback buttons swap their SVG icons.
 document.addEventListener('keydown',e=>{
-  if(e.repeat||e.metaKey||e.altKey||e.ctrlKey||e.target.matches('input,textarea')||
+  if(e.repeat||e.metaKey||e.altKey||e.ctrlKey||e.target.matches('input,textarea,select')||
      document.querySelector('dialog[open]')||grab||destination!==null)return
-  if(e.key.toLowerCase()==='h'||(e.key==='Escape'&&cleanMode)){
+  if(e.key.toLowerCase()==='h'||(e.key==='Escape'&&(cleanMode||minimal))){
     e.preventDefault()
-    switchClean(!cleanMode,true)
+    switchClean(e.key!=='Escape'&&!cleanMode,true)
   }
 })
 function measureReel(){
@@ -74,7 +82,7 @@ function placeReel(distance){
   const right=joint+pull-(height-size)*.70
   const left=joint-leg*p
   const ratio=height/F
-  const finalY=cleanMode||grab?geometry.centeredOffset:0
+  const finalY=cleanMode?geometry.centeredOffset:0
   carrier.style.transform='translateY('+(offset*(1-blend)+finalY*blend)+'px) rotate('+(-5.5*(1-rise))+'deg)'
   can.style.transform='translate('+(left-height*236/280)+'px,-50%) scale('+zoom+')'
   tongue.style.transform='translate('+(right-1)+'px,-50%) scale('+zoom+')'
@@ -93,7 +101,7 @@ function placeReel(distance){
     film.style.transform='translateX('+shift+'px) scale('+ratio+')'
     film.style.clipPath='inset(0 '+clipR+'px 0 '+clipL+'px)'
   }else film.style.visibility=''
-  const captions=smooth((p-.57)/.43)
+  const captions=minimal?smooth((pull/goal-.15)/.85):smooth((p-.57)/.43)
   for(const block of [$('memory'),foot]){
     block.style.opacity=captions
     block.style.visibility=captions?'visible':''
@@ -111,6 +119,7 @@ function endTravel(out,keyboard){
   destination=null
   animation=0
   viewer.classList.remove('pulling','readyToOpen')
+  if(!out)minimal=false
   syncClean()
   if(out){
     document.body.classList.remove('rolled')
@@ -120,8 +129,12 @@ function endTravel(out,keyboard){
     $('rewind').hidden=false
     $('leadIn').inert=true
     if(keyboard)film.querySelector('.frame:not(.side) button').focus({preventScroll:true})
-    if(autoOpen&&!document.hidden&&!document.querySelector('dialog[open]'))toggleFlow()
+    if(autoOpen){
+      if(!document.hidden&&!document.querySelector('dialog[open]'))toggleFlow()
+      else stop()
+    }
   }else{
+    measureReel()
     placeReel(0)
     if(keyboard)tongue.focus({preventScroll:true})
   }
@@ -174,7 +187,9 @@ tongue.addEventListener('pointerdown',event=>{
     destination=null
   }
   grab={id:event.pointerId,x:event.clientX,y:event.clientY,from:pull,travelled:false}
-  syncClean(true)
+  minimal=true
+  syncClean()
+  refreshIntro()
   tongue.setPointerCapture(event.pointerId)
   viewer.classList.add('pulling')
   $('leadIn').inert=true
@@ -190,7 +205,11 @@ tongue.addEventListener('pointerup',event=>{
   if(!grab||event.pointerId!==grab.id)return
   pullTo(event)
   const go=!grab.travelled||pull>=geometry.goal
-  if(go&&grab.travelled)cleanMode=true
+  if(!grab.travelled){
+    minimal=false
+    syncClean()
+    refreshIntro()
+  }
   grab=null
   viewer.classList.remove('pulling')
   settle(go)
