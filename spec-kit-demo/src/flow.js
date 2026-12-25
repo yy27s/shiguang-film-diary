@@ -1,6 +1,5 @@
-// Keep the nearest exposure as the current one. At the halfway mark the
-// leftmost frame is recycled on the right without moving any visible photo.
-let running=false,flowMode=false,autoOpen=false,phase=0,lastTime=0,advanceId=0,pitch=0
+// Keep the nearest exposure as the current one, reusing visible photos.
+let running=false,flowMode=false,autoOpen=false,phase=0,lastTime=0,advanceId=0
 function updateTransport(){
   $('flow').setAttribute('aria-pressed',String(running))
   const text=running?'暂停滑动':flowMode?'继续滑动':'自动滑动'
@@ -24,14 +23,16 @@ function endFlow(hold=false){
   $('memory').setAttribute('aria-live','polite')
   updateTransport()
 }
+function flowOffset(){
+  // After crossing half a frame, finish travelling the previous pair's distance.
+  return -Math.abs(phase)*distanceTo(phase<0?-1:1)
+}
+function positionFlow(){
+  if(flowMode&&!motion.matches)$('track').style.transform='translate3d('+flowOffset()+'px,0,0)'
+}
 function rollForward(){
-  const rail=$('track')
   index=wrap(index+1)
-  rail.firstElementChild.remove()
-  rail.append(frameAt(2))
-  bindFrame(rail.children[1],-1)
-  bindFrame(rail.children[2],0)
-  perforate()
+  layoutStrip(1)
   describeFrame()
 }
 function tick(t){
@@ -43,14 +44,13 @@ function tick(t){
     phase-=1
     rollForward()
   }
-  if(!motion.matches)$('track').style.transform='translate3d('+(-phase*pitch)+'px,0,0)'
+  positionFlow()
   advanceId=requestAnimationFrame(tick)
 }
 function toggleFlow(){
   if(total()<2||onCover())return
   if(running){endFlow(true);return}
   if(!flowMode){stop();cancelSlide();phase=0}
-  pitch=$('track').firstElementChild.getBoundingClientRect().width
   ended=initialCover=false
   running=flowMode=true
   playbackView(true)
@@ -67,9 +67,3 @@ $('startFlow').onclick=()=>{
 $('flow').onclick=toggleFlow
 $('rate').onchange=updateTransport
 motion.addEventListener('change',()=>endFlow())
-window.addEventListener('resize',()=>{
-  if(flowMode){
-    pitch=$('track').firstElementChild.getBoundingClientRect().width
-    if(!motion.matches)$('track').style.transform='translate3d('+(-phase*pitch)+'px,0,0)'
-  }
-})

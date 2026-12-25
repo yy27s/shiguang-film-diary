@@ -47,6 +47,24 @@ async function processFrame(job){
   expose(surface,original,stock,params,seed)
   return new Promise(resolve=>surface.toBlob(resolve,'image/jpeg',.97))
 }
+// Use a small, soft copy of the rendered pixels. No second filter job or
+// additional photo data is stored in the roll or its export.
+function addBackdrop(img){
+  const surface=make('canvas','photo-backdrop')
+  surface.dataset.backdropFor=img.id||'photo'
+  surface.setAttribute('aria-hidden','true')
+  surface.width=48
+  surface.height=32
+  img.before(surface)
+  const draw=()=>{
+    if(img.naturalWidth)surface.getContext('2d').drawImage(img,0,0,48,32)
+  }
+  img.onload=draw
+  if(img.complete)draw()
+}
+addBackdrop($('preview'))
+addBackdrop($('rawProof'))
+addBackdrop($('proof'))
 function present(img,key,url){
   if(img.dataset.render!==key)return
   img.src=url
@@ -126,5 +144,7 @@ function paintPhoto(img,frame,stock=chosen,thumb=false,priority=false){
 }
 function clearPending(img){
   img.removeAttribute('src')
+  const surface=img.previousElementSibling
+  if(surface?.classList.contains('photo-backdrop'))surface.getContext('2d').clearRect(0,0,48,32)
   delete img.dataset.render
 }

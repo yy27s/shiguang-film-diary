@@ -47,16 +47,27 @@ nav{gap:clamp(14px,1.65vw,32px);font-size:14px}
 .divide{height:17px;width:1px;background:var(--line)}
 .pill{height:44px;padding:0 21px;border-radius:24px;font-size:14px;font-weight:500;letter-spacing:.04em}
 .primary{background:#efe6d7;color:#1c1814}
-#film{width:100%;height:calc(var(--high) + 2 * var(--rim));position:relative;flex-shrink:0;isolation:isolate;
+#film{--exposure:var(--high);width:100%;height:calc(var(--exposure) + 2 * var(--rim));position:relative;flex-shrink:0;isolation:isolate;
   background:#181714;box-shadow:0 12px 22px -12px #0009,0 3px 5px #0008;overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
-#track{position:absolute;inset:0;display:flex;justify-content:center;will-change:transform}
-.frame{position:relative;flex:none;width:calc(var(--shot) + var(--gap));height:100%;padding:var(--rim) calc(var(--gap) * .5);background:linear-gradient(180deg,#24221eb3,#1c1916 6%,#171615 40%,#1a1816 93%,#25211f)}
+#film.custom{--exposure:min(var(--high),calc(80vw / var(--widest)))}
+@media(max-width:760px){
+  #film.custom{--exposure:min(var(--high),calc(91vw / var(--widest)))}
+}
+#film::before{content:"";position:absolute;visibility:hidden;pointer-events:none;width:calc(var(--shot) + var(--gap));height:var(--exposure)}
+#track{position:absolute;inset:0;will-change:transform}
+.frame{position:absolute;top:0;height:100%;padding:var(--rim) calc(var(--gap) * .5);background:linear-gradient(180deg,#24221eb3,#1c1916 6%,#171615 40%,#1a1816 93%,#25211f)}
 .frame:after{position:absolute;opacity:.16;mix-blend-mode:screen;z-index:0}
 .frame .picture{height:100%;width:100%;overflow:hidden;position:relative;display:block;border-radius:4px;background:#100f0e;cursor:zoom-in}
 .frame .picture:active{transform:none}
 .picture img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
-.picture.personal img{object-fit:contain}
-.picture.personal{background:radial-gradient(ellipse at center,#37332b,#141310)}
+.picture.personal img{position:relative;object-fit:contain}
+.photo-backdrop{position:absolute;inset:-16%;width:132%;height:132%;object-fit:cover;filter:blur(16px) saturate(.87) brightness(.86);pointer-events:none}
+.frame.compact .rim i:last-child,.frame.narrow .rim.top i:first-child,.frame.narrow .rim.bottom i:nth-child(2){display:none}
+.frame.compact .rim{gap:8px;overflow:hidden}
+.frame.compact .rim i:first-child{white-space:nowrap;overflow:hidden}
+.frame.narrow .rim{justify-content:center}
+.frame.compact .dateback{font-size:clamp(10px,1.4svh,14px);letter-spacing:.02em}
+.frame.narrow .dateback{font-size:10px}
 .picture:after{position:absolute;content:"";inset:0;pointer-events:none;box-shadow:inset 0 0 12px #140b0426;transition:background .32s}
 .frame.side .picture:after{background:#05030295}
 .frame.side .picture{cursor:pointer}
@@ -377,8 +388,9 @@ img[data-ready=false]:not(#proof){opacity:0}
 .sample{padding:27px 30px 28px;gap:24px;justify-content:center}
 .proof{flex:1;position:relative;background:#070706;border-radius:9px;overflow:hidden;isolation:isolate;min-height:0;box-shadow:0 0 0 1px #ffffff12}
 .proof img{display:block;width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
-#proof{background:#070706}
-#proof:not([src]){visibility:hidden}
+.proof:not(.original) :is(#rawProof,canvas[data-backdrop-for="rawProof"]),
+.proof.original :is(#proof,canvas[data-backdrop-for="proof"]),
+.proof:not(:has(#proof[src])) :is(#proof,canvas[data-backdrop-for="proof"]){visibility:hidden}
 #proofStatus,#compare{background:#111a;border:1px solid #fff4;backdrop-filter:blur(8px);color:white;font-size:12px;border-radius:22px;padding:9px 13px;line-height:1.3}
 #proofStatus{position:absolute;left:12px;bottom:12px}
 #compare{position:absolute;right:12px;bottom:12px;user-select:none;touch-action:none;-webkit-touch-callout:none}
@@ -941,6 +953,7 @@ body.clean :is(#memory,footer){
   <article>
     <p>按住片头向右拉，或点一下片头展开。点右上角的回卷图标可以收起胶卷。</p>
     <p>手动拉开时，胶卷下方保留照片信息、张数和放映控件。轻点画面或按 Esc 显示全部工具。</p>
+    <p>导入的照片会按原比例排列。遇到特别宽或窄的画面，胶卷会用同一张照片的柔化背景补齐空白。点照片可以查看完整大图。</p>
     <p>自动放映和滑动时只显示胶片。轻点画面或按 Esc 可以调出控件，播放会继续。也可按空格暂停，或用 H 切换清屏。</p>
     <p>点胶卷筒或「换胶卷」试用不同型号。按住预览上的对比键查看原片，装入后对整卷生效。选「拾光 400」恢复原片。</p>
     <p>左右滑动或按方向键翻动胶片，点照片看全图。「自动滑动」默认中速，每 6 秒移动一格，循环播放。橙色按钮或空格控制逐张放映，右上角声波可以开关音乐。</p>
@@ -1050,7 +1063,7 @@ function bindFrame(el,offset){
     pic.setAttribute('aria-label','查看第 '+pad(index+1)+' 张完整照片')
   }
   pic.onclick=()=>{
-    const distance=Array.prototype.indexOf.call($('track').children,el)-2
+    const distance=Number(el.dataset.offset)
     if(distance)step(distance)
     else openPhoto()
   }
@@ -1061,6 +1074,12 @@ function frameAt(offset) {
   const pic=make('button','picture'+(demo?'':' personal'))
   const img=make('img')
   img.alt=frame.text||'第 '+num+' 张照片'
+  // Older saved rolls have no ratio. Measure them as their images become available.
+  if(!demo&&!frame.ratio)img.addEventListener('load',()=>{
+    if(frame.ratio||!img.naturalHeight)return
+    frame.ratio=img.naturalWidth/img.naturalHeight
+    queueLayout()
+  },{once:true})
   paintPhoto(img,frame,chosen,false,!offset)
   img.draggable=false
   pic.append(img)
@@ -1078,15 +1097,97 @@ function frameAt(offset) {
   }
   return el
 }
-function perforate(){
-  const card=$('track').firstElementChild
-  if(!card)return
-  const n=Math.max(10,Math.round(card.getBoundingClientRect().width / Math.max(22,Math.min(56,innerWidth*.0305))))
-  all('.holes').forEach(el=>{
-    if(el.children.length===n)return
-    el.replaceChildren(...Array.from({length:n},()=>make('i')))
+// Positions are measured from the centre of the active photo, before any
+// opening transform. Keep enough neighbours to fill both ends during a swipe.
+let centres=new Map(), layoutRequest=0
+const distanceTo=offset=>centres.get(offset)
+function layoutStrip(advance=0,reset=false){
+  const rail=$('track')
+  if(reset){
+    film.classList.toggle('custom',!demo)
+    setStripHeight()
+  }
+  const available=film.clientWidth
+  const ruler=getComputedStyle(film,'::before')
+  const high=parseFloat(ruler.height),standard=parseFloat(ruler.width)
+  const maxWidth=available*(available<=760 ? .91 : .80)
+  const pitch=Math.max(22,Math.min(56,innerWidth*.0305))
+  const cards=new Map()
+  if(!reset)for(const card of rail.children)cards.set(Number(card.dataset.offset)-advance,card)
+  const positions=new Map()
+  const insert=(offset,edge)=>{
+    const item=roll.frames[wrap(index+offset)]
+    const ideal=high*(item.ratio||1.5)
+    const photo=Math.min(maxWidth,Math.max(82,high*.36,ideal))
+    // Each neighbour contributes half its spacing at the shared edge.
+    const gap=Math.max(7,Math.min(22,high*.019+photo*.013))
+    const width=demo?standard:photo+gap
+    const centre=edge+Math.sign(offset)*width/2
+    positions.set(offset,centre)
+    const card=cards.get(offset)||frameAt(offset)
+    cards.delete(offset)
+    if(card.isConnected)bindFrame(card,offset)
+    card.dataset.offset=offset
+    card.style.left='calc(50% + '+(centre-width/2)+'px)'
+    card.style.width=width+'px'
+    if(!demo){
+      card.style.setProperty('--gap',gap+'px')
+      card.classList.toggle('compact',photo<250)
+      card.classList.toggle('narrow',photo<160)
+      const img=card.querySelector('.picture img')
+      const extend=Math.abs(photo-ideal)>.5
+      if(extend&&!img.previousElementSibling)addBackdrop(img)
+      if(!extend&&img.previousElementSibling){
+        img.onload=null
+        img.previousElementSibling.remove()
+      }
+    }
+    const n=Math.max(2,Math.round(width/pitch))
+    for(const row of card.querySelectorAll('.holes')){
+      if(row.children.length!==n)row.replaceChildren(...Array.from({length:n},()=>make('i')))
+    }
+    if(!card.isConnected){
+      if(offset<0)rail.prepend(card)
+      else rail.append(card)
+    }
+    return width
+  }
+  if(reset)rail.replaceChildren()
+  const half=insert(0,0)/2
+  for(const sign of [-1,1]){
+    let edge=half,limit=available/2
+    for(let n=1;n<=2||edge<limit;n++){
+      const width=insert(sign*n,sign*edge)
+      if(n===1)limit+=half+width/2
+      edge+=width
+    }
+  }
+  for(const card of cards.values())card.remove()
+  centres=positions
+}
+function setStripHeight(){
+  if(demo)return
+  // Fit common landscape formats without letting a single panorama shrink the roll.
+  let widest=1
+  for(const f of roll.frames)widest=Math.max(widest,f.ratio||1)
+  viewer.style.setProperty('--widest',Math.min(widest,16/9))
+}
+function resizeStrip(){
+  if(!centres.size)return
+  cancelSlide()
+  layoutStrip()
+  positionFlow()
+}
+function queueLayout(){
+  if(layoutRequest)return
+  layoutRequest=requestAnimationFrame(()=>{
+    layoutRequest=0
+    setStripHeight()
+    resizeStrip()
+    refreshIntro()
   })
 }
+
 let slide=null
 function cancelSlide() {
   if (slide) { slide.cancel(); slide=null }
@@ -1096,11 +1197,10 @@ function showFrame(direction=0,drag=0) {
   cancelSlide()
   const rail=$('track')
   const hadFocus=rail.contains(document.activeElement)
-  rail.replaceChildren(...[-2,-1,0,1,2].map(frameAt))
-  perforate()
-  if(hadFocus) rail.children[2].querySelector('button').focus({preventScroll:true})
+  const start=direction?distanceTo(direction)+drag:0
+  layoutStrip(direction,!direction)
+  if(hadFocus)rail.querySelector('.frame:not(.side) button').focus({preventScroll:true})
   if(direction && !motion.matches) {
-    const start=direction*rail.children[2].getBoundingClientRect().width+drag
     slide=rail.animate([{transform:'translateX('+start+'px)'},{transform:'translateX(0px)'}],{duration:450,easing:'cubic-bezier(.22,.75,.2,1)'})
   }
   describeFrame()
@@ -1186,7 +1286,7 @@ function play(){
 }
 function step(dir,drag=0) {
   if(total()===1)return
-  if(flowMode&&!motion.matches)drag-=phase*pitch
+  if(flowMode&&!motion.matches)drag+=flowOffset()
   initialCover=false
   stop()
   ended=false
@@ -1197,7 +1297,7 @@ $('prev').onclick=$('goBack').onclick=$('largerPrev').onclick=()=>step(-1)
 $('next').onclick=$('goNext').onclick=$('largerNext').onclick=()=>step(1)
 $('play').onclick=play
 $('speed').onchange=schedule
-window.addEventListener('resize',perforate)
+window.addEventListener('resize',resizeStrip)
 
 function attachSwipe(el,move){
   let start,blockedUntil=0
@@ -1216,7 +1316,7 @@ function attachSwipe(el,move){
   el.addEventListener('pointerdown',e=>{
     if(!e.isPrimary || e.button!==0 || e.target.closest('.edge,.close') || total()<2)return
     if(running&&!isClean())endFlow(true)
-    start={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,xOnly:false,drag:0,base:flowMode&&!motion.matches?-phase*pitch:0}
+    start={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,xOnly:false,drag:0,base:flowMode&&!motion.matches?flowOffset():0}
   })
   el.addEventListener('pointermove',e=>{
     if(!start||e.pointerId!==start.id)return
@@ -1230,8 +1330,7 @@ function attachSwipe(el,move){
       el.setPointerCapture(e.pointerId)
     }
     if(move&&!motion.matches){
-      const cap=$('track').firstElementChild.offsetWidth*.9
-      start.drag=Math.max(-cap,Math.min(cap,dx+start.base))
+      start.drag=Math.max(-distanceTo(1)*.95,Math.min(-distanceTo(-1)*.95,dx+start.base))
       $('track').style.transform='translateX('+start.drag+'px)'
     }
   })
@@ -1643,6 +1742,24 @@ async function processFrame(job){
   expose(surface,original,stock,params,seed)
   return new Promise(resolve=>surface.toBlob(resolve,'image/jpeg',.97))
 }
+// Use a small, soft copy of the rendered pixels. No second filter job or
+// additional photo data is stored in the roll or its export.
+function addBackdrop(img){
+  const surface=make('canvas','photo-backdrop')
+  surface.dataset.backdropFor=img.id||'photo'
+  surface.setAttribute('aria-hidden','true')
+  surface.width=48
+  surface.height=32
+  img.before(surface)
+  const draw=()=>{
+    if(img.naturalWidth)surface.getContext('2d').drawImage(img,0,0,48,32)
+  }
+  img.onload=draw
+  if(img.complete)draw()
+}
+addBackdrop($('preview'))
+addBackdrop($('rawProof'))
+addBackdrop($('proof'))
 function present(img,key,url){
   if(img.dataset.render!==key)return
   img.src=url
@@ -1722,6 +1839,8 @@ function paintPhoto(img,frame,stock=chosen,thumb=false,priority=false){
 }
 function clearPending(img){
   img.removeAttribute('src')
+  const surface=img.previousElementSibling
+  if(surface?.classList.contains('photo-backdrop'))surface.getContext('2d').clearRect(0,0,48,32)
   delete img.dataset.render
 }
 
@@ -1879,7 +1998,7 @@ $('applyStock').onclick=()=>{
 }
 const compare=$('compare')
 function revealRaw(raw){
-  $('proof').style.visibility=raw?'hidden':''
+  $('proof').parentElement.classList.toggle('original',raw)
   compare.lastChild.textContent=raw?'原片':'按住看原片'
 }
 compare.onpointerdown=e=>{compare.setPointerCapture(e.pointerId);revealRaw(true)}
@@ -1892,9 +2011,8 @@ $('stockPicker').onclose=()=>{
   $('stockResults').replaceChildren()
 }
 
-// Keep the nearest exposure as the current one. At the halfway mark the
-// leftmost frame is recycled on the right without moving any visible photo.
-let running=false,flowMode=false,autoOpen=false,phase=0,lastTime=0,advanceId=0,pitch=0
+// Keep the nearest exposure as the current one, reusing visible photos.
+let running=false,flowMode=false,autoOpen=false,phase=0,lastTime=0,advanceId=0
 function updateTransport(){
   $('flow').setAttribute('aria-pressed',String(running))
   const text=running?'暂停滑动':flowMode?'继续滑动':'自动滑动'
@@ -1918,14 +2036,16 @@ function endFlow(hold=false){
   $('memory').setAttribute('aria-live','polite')
   updateTransport()
 }
+function flowOffset(){
+  // After crossing half a frame, finish travelling the previous pair's distance.
+  return -Math.abs(phase)*distanceTo(phase<0?-1:1)
+}
+function positionFlow(){
+  if(flowMode&&!motion.matches)$('track').style.transform='translate3d('+flowOffset()+'px,0,0)'
+}
 function rollForward(){
-  const rail=$('track')
   index=wrap(index+1)
-  rail.firstElementChild.remove()
-  rail.append(frameAt(2))
-  bindFrame(rail.children[1],-1)
-  bindFrame(rail.children[2],0)
-  perforate()
+  layoutStrip(1)
   describeFrame()
 }
 function tick(t){
@@ -1937,14 +2057,13 @@ function tick(t){
     phase-=1
     rollForward()
   }
-  if(!motion.matches)$('track').style.transform='translate3d('+(-phase*pitch)+'px,0,0)'
+  positionFlow()
   advanceId=requestAnimationFrame(tick)
 }
 function toggleFlow(){
   if(total()<2||onCover())return
   if(running){endFlow(true);return}
   if(!flowMode){stop();cancelSlide();phase=0}
-  pitch=$('track').firstElementChild.getBoundingClientRect().width
   ended=initialCover=false
   running=flowMode=true
   playbackView(true)
@@ -1961,12 +2080,6 @@ $('startFlow').onclick=()=>{
 $('flow').onclick=toggleFlow
 $('rate').onchange=updateTransport
 motion.addEventListener('change',()=>endFlow())
-window.addEventListener('resize',()=>{
-  if(flowMode){
-    pitch=$('track').firstElementChild.getBoundingClientRect().width
-    if(!motion.matches)$('track').style.transform='translate3d('+(-phase*pitch)+'px,0,0)'
-  }
-})
 
 // A circular, diffused light perpendicular to the image plane.
 // Fix the texture in local space, then centre and scale it with the reel.
@@ -2081,7 +2194,7 @@ function measureReel(){
   geometry={w,h,mid,F,size,leg,travel,goal,
     offset:center-(stage.offsetTop+stage.offsetHeight/2),
     centeredOffset:h/2-(stage.offsetTop+stage.offsetHeight/2),
-    frame:film.querySelector('.frame').offsetWidth}
+    frame:film.querySelector('.frame:not(.side)').offsetWidth}
   can.style.width=size*240/280+'px'
   tongue.style.width=size*257/280+'px'
   $('pullPrompt').style.top=Math.min(center+size*.74+h*(narrow?.098:.087),h*(narrow?.805:.862))+'px'
@@ -2390,10 +2503,11 @@ async function fromFile(file){
     ctx.fillRect(0,0,surface.width,surface.height)
     ctx.imageSmoothingQuality='high'
     ctx.drawImage(img,0,0,surface.width,surface.height)
+    const ratio=surface.width/surface.height
     const src=surface.toDataURL('image/jpeg',.9)
     surface.width=0
     if(!src.startsWith('data:image/'))throw Error('decode')
-    return {src,text:'',place:'',date:'',time:''}
+    return {src,ratio,text:'',place:'',date:'',time:''}
   } finally {
     URL.revokeObjectURL(url)
     img.removeAttribute('src')

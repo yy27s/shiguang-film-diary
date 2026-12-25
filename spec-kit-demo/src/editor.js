@@ -142,10 +142,11 @@ async function fromFile(file){
     ctx.fillRect(0,0,surface.width,surface.height)
     ctx.imageSmoothingQuality='high'
     ctx.drawImage(img,0,0,surface.width,surface.height)
+    const ratio=surface.width/surface.height
     const src=surface.toDataURL('image/jpeg',.9)
     surface.width=0
     if(!src.startsWith('data:image/'))throw Error('decode')
-    return {src,text:'',place:'',date:'',time:''}
+    return {src,ratio,text:'',place:'',date:'',time:''}
   } finally {
     URL.revokeObjectURL(url)
     img.removeAttribute('src')

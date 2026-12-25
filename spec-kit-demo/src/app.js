@@ -82,7 +82,7 @@ function bindFrame(el,offset){
     pic.setAttribute('aria-label','查看第 '+pad(index+1)+' 张完整照片')
   }
   pic.onclick=()=>{
-    const distance=Array.prototype.indexOf.call($('track').children,el)-2
+    const distance=Number(el.dataset.offset)
     if(distance)step(distance)
     else openPhoto()
   }
@@ -93,6 +93,12 @@ function frameAt(offset) {
   const pic=make('button','picture'+(demo?'':' personal'))
   const img=make('img')
   img.alt=frame.text||'第 '+num+' 张照片'
+  // Older saved rolls have no ratio. Measure them as their images become available.
+  if(!demo&&!frame.ratio)img.addEventListener('load',()=>{
+    if(frame.ratio||!img.naturalHeight)return
+    frame.ratio=img.naturalWidth/img.naturalHeight
+    queueLayout()
+  },{once:true})
   paintPhoto(img,frame,chosen,false,!offset)
   img.draggable=false
   pic.append(img)
@@ -110,15 +116,7 @@ function frameAt(offset) {
   }
   return el
 }
-function perforate(){
-  const card=$('track').firstElementChild
-  if(!card)return
-  const n=Math.max(10,Math.round(card.getBoundingClientRect().width / Math.max(22,Math.min(56,innerWidth*.0305))))
-  all('.holes').forEach(el=>{
-    if(el.children.length===n)return
-    el.replaceChildren(...Array.from({length:n},()=>make('i')))
-  })
-}
+/*LAYOUT*/
 let slide=null
 function cancelSlide() {
   if (slide) { slide.cancel(); slide=null }
@@ -128,11 +126,10 @@ function showFrame(direction=0,drag=0) {
   cancelSlide()
   const rail=$('track')
   const hadFocus=rail.contains(document.activeElement)
-  rail.replaceChildren(...[-2,-1,0,1,2].map(frameAt))
-  perforate()
-  if(hadFocus) rail.children[2].querySelector('button').focus({preventScroll:true})
+  const start=direction?distanceTo(direction)+drag:0
+  layoutStrip(direction,!direction)
+  if(hadFocus)rail.querySelector('.frame:not(.side) button').focus({preventScroll:true})
   if(direction && !motion.matches) {
-    const start=direction*rail.children[2].getBoundingClientRect().width+drag
     slide=rail.animate([{transform:'translateX('+start+'px)'},{transform:'translateX(0px)'}],{duration:450,easing:'cubic-bezier(.22,.75,.2,1)'})
   }
   describeFrame()
@@ -218,7 +215,7 @@ function play(){
 }
 function step(dir,drag=0) {
   if(total()===1)return
-  if(flowMode&&!motion.matches)drag-=phase*pitch
+  if(flowMode&&!motion.matches)drag+=flowOffset()
   initialCover=false
   stop()
   ended=false
@@ -229,7 +226,7 @@ $('prev').onclick=$('goBack').onclick=$('largerPrev').onclick=()=>step(-1)
 $('next').onclick=$('goNext').onclick=$('largerNext').onclick=()=>step(1)
 $('play').onclick=play
 $('speed').onchange=schedule
-window.addEventListener('resize',perforate)
+window.addEventListener('resize',resizeStrip)
 
 function attachSwipe(el,move){
   let start,blockedUntil=0
@@ -248,7 +245,7 @@ function attachSwipe(el,move){
   el.addEventListener('pointerdown',e=>{
     if(!e.isPrimary || e.button!==0 || e.target.closest('.edge,.close') || total()<2)return
     if(running&&!isClean())endFlow(true)
-    start={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,xOnly:false,drag:0,base:flowMode&&!motion.matches?-phase*pitch:0}
+    start={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,xOnly:false,drag:0,base:flowMode&&!motion.matches?flowOffset():0}
   })
   el.addEventListener('pointermove',e=>{
     if(!start||e.pointerId!==start.id)return
@@ -262,8 +259,7 @@ function attachSwipe(el,move){
       el.setPointerCapture(e.pointerId)
     }
     if(move&&!motion.matches){
-      const cap=$('track').firstElementChild.offsetWidth*.9
-      start.drag=Math.max(-cap,Math.min(cap,dx+start.base))
+      start.drag=Math.max(-distanceTo(1)*.95,Math.min(-distanceTo(-1)*.95,dx+start.base))
       $('track').style.transform='translateX('+start.drag+'px)'
     }
   })

@@ -152,7 +152,7 @@ $('applyStock').onclick=()=>{
 }
 const compare=$('compare')
 function revealRaw(raw){
-  $('proof').style.visibility=raw?'hidden':''
+  $('proof').parentElement.classList.toggle('original',raw)
   compare.lastChild.textContent=raw?'原片':'按住看原片'
 }
 compare.onpointerdown=e=>{compare.setPointerCapture(e.pointerId);revealRaw(true)}

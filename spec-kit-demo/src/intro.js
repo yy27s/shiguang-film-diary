@@ -65,7 +65,7 @@ function measureReel(){
   geometry={w,h,mid,F,size,leg,travel,goal,
     offset:center-(stage.offsetTop+stage.offsetHeight/2),
     centeredOffset:h/2-(stage.offsetTop+stage.offsetHeight/2),
-    frame:film.querySelector('.frame').offsetWidth}
+    frame:film.querySelector('.frame:not(.side)').offsetWidth}
   can.style.width=size*240/280+'px'
   tongue.style.width=size*257/280+'px'
   $('pullPrompt').style.top=Math.min(center+size*.74+h*(narrow?.098:.087),h*(narrow?.805:.862))+'px'

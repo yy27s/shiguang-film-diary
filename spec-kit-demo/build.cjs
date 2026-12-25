@@ -5,6 +5,7 @@ const asset = (name, type) => 'data:' + type + ';base64,' + fs.readFileSync(path
 const css = ['style','dialogs','intro','stocks','clean'].map(name=>read('src/'+name+'.css')).join('\n')
 const stocks=JSON.parse(read('assets/stocks.json'))
 const app=read('src/app.js')
+ .replace('/*LAYOUT*/',()=>read('src/layout.js'))
  .replace('/*EDITOR*/',()=>read('src/editor.js'))
  .replace('/*INTRO*/',()=>read('src/light.js')+'\n'+read('src/intro.js'))
  .replace('/*STOCKS*/',()=>['chemistry','render','stocks','flow'].map(n=>read('src/'+n+'.js')).join('\n'))
